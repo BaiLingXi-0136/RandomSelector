@@ -1,5 +1,17 @@
 # 版本更新记录
 
+## v4.6.0（2026-12-31）
+
+- 打包时集成 flet 桌面运行时（`_internal/flet_desktop/app`），避免受限网络下启动阶段尝试下载运行时失败
+- 支持生成绿色便携版 `RandomSelector_v{版本号}_Portable.zip`，可用 `--no-zip` 跳过
+- 日志超量改为归档至 `config/logs/archive/` 永久保留（不再删除），归档时同步备份当前数据文件
+- 日志最大保留数量 `MAX_LOG_FILES` 由 30 调整为 3
+- 控制台日志仅在启用调试日志时输出，正常启动保持静默
+- 过滤关闭窗口时 asyncio 套接字清理产生的 `ConnectionResetError`
+- 锁定依赖版本：`flet == 0.28.3`、`flet-desktop == 0.28.3`，新增 `requirements.txt`
+- 简化 ISCC 查找逻辑，仅通过 PATH 环境变量定位
+- 修复类型检查告警与空值处理
+
 ## v4.5.2（2026-08-06）
 
 - 新增调试日志系统：DEBUG 级别日志独立写入 `debug.log`，避免干扰主日志
