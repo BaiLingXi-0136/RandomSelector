@@ -6,7 +6,7 @@
 日志分级写入：
 - app.log  — INFO 及以上（INFO / WARN / ERROR），日常操作和异常信息
 - debug.log — 仅 DEBUG（需在选项中启用），详细调试信息，避免干扰主日志
-- stdout   — 所有级别（开发调试用，打包后无控制台无影响）
+- stdout   — 仅启用调试日志时输出（DEBUG 及以上），正常启动时保持静默
 
 用法:
     from logger import get_logger
@@ -21,7 +21,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from config import BASE_DIR, LOG_ARCHIVE_DIR, get_data_file_path
+from config import BASE_DIR, LOG_ARCHIVE_DIR, get_data_file_path, load_settings
 from constants import MAX_LOG_FILES
 
 # ---------- 常量 ----------
@@ -88,12 +88,15 @@ def setup_logging() -> None:
     """初始化日志系统（在 main.py 启动时调用一次）。
 
     - 按天滚动文件日志，超出数量上限的旧日志归档至 config/logs/archive/
-    - 同时输出到 stdout（开发调试用）
+    - 仅当设置中启用调试日志时输出到 stdout
     """
-    global _initialized
+    global _initialized, _debug_log_enabled
     if _initialized:
         return
     _initialized = True
+
+    # 启动时先读取调试开关，保证首条日志的控制台输出策略即已生效
+    _debug_log_enabled = bool(load_settings().get("debug_log_enabled", False))
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     archive_old_logs()
@@ -138,10 +141,11 @@ def setup_logging() -> None:
     debug_handler.addFilter(_DebugOnlyFilter())
     debug_handler.addFilter(_DebugLogGateFilter())
 
-    # 控制台 handler（仅开发环境有效，打包后无控制台无影响）
+    # 控制台 handler：默认静默，仅在设置中明确启用调试日志后输出全部级别
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setFormatter(formatter)
     console_handler.setLevel(logging.DEBUG)
+    console_handler.addFilter(_DebugLogGateFilter())
 
     root.addHandler(app_handler)
     root.addHandler(debug_handler)
@@ -224,8 +228,8 @@ def archive_old_logs() -> None:
 def set_debug_log_enabled(enabled: bool) -> None:
     """设置调试日志开关。
 
-    - True  → DEBUG 日志写入 debug.log
-    - False → 不写入任何 DEBUG 日志（默认）
+    - True  → DEBUG 日志写入 debug.log，并允许控制台输出
+    - False → 不写入任何 DEBUG 日志，控制台保持静默（默认）
 
     在"工具 → 选项"中由用户控制。
     """

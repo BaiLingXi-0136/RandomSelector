@@ -93,7 +93,7 @@ Flet 将同步事件处理器（`on_click` 等）通过 `ThreadPoolExecutor` 执
 基于 Python 标准库 `logging` 模块，全程自动记录操作日志：
 - **app.log**（按天滚动，`backupCount=0` 不自动删除）：INFO 及以上（INFO / WARN / ERROR），日常操作和异常信息
 - **debug.log**（按天滚动，`backupCount=0` 不自动删除）：仅 DEBUG，需在 **工具 → 选项** 启用"调试日志"开关后才写入（`set_debug_log_enabled()` 控制，默认关闭）
-- **stdout**：所有级别（开发调试用，打包后无控制台无影响）
+- **stdout**：仅当设置中启用 `debug_log_enabled` 时输出（DEBUG 及以上）；正常启动时完全静默
 - **格式**：`[时间戳.毫秒] [级别] [模块] 消息` — 模块名裁剪/补齐至 8 字符，级别名统一为 5 字符（`INFO` / `WARN ` / `ERROR`）
 - **级别**：`DEBUG`（调试）、`INFO`（正常操作）、`WARN`（需注意）、`ERROR`（异常）
 - **模块标签**：APP / FILE / CONFIG / SELECT / BACKTRACK / CLEAR / ERROR
