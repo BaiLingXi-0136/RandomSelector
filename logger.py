@@ -62,6 +62,28 @@ class _DebugLogGateFilter(logging.Filter):
         return _debug_log_enabled
 
 
+class _AsyncioCloseResetFilter(logging.Filter):
+    """过滤关闭窗口时 asyncio Proactor 传输层清理套接字产生的无害 ConnectionResetError。
+
+    Flet 桌面模式下 Python 进程与本机 Flutter 窗口通过 localhost TCP 通信；关闭窗口时
+    对端进程退出导致连接被重置，_ProactorBasePipeTransport._call_connection_lost() 中
+    调用 socket.shutdown() 时抛出 WinError 10054，由 asyncio 默认异常处理器记为 ERROR。
+    该异常发生在退出阶段且不影响功能，仅过滤这一特定场景，其他 asyncio 异常照常记录。
+    """
+
+    def filter(self, record):
+        exc_info = record.exc_info
+        if (
+            record.name == "asyncio"
+            and record.levelno == logging.ERROR
+            and exc_info
+            and exc_info[0] is ConnectionResetError
+            and "_ProactorBasePipeTransport._call_connection_lost" in record.getMessage()
+        ):
+            return False
+        return True
+
+
 # ---------- 模块名裁剪 Formatter ----------
 
 
@@ -126,6 +148,7 @@ def setup_logging() -> None:
     app_handler.suffix = "%Y-%m-%d"
     app_handler.setFormatter(formatter)
     app_handler.setLevel(logging.INFO)
+    app_handler.addFilter(_AsyncioCloseResetFilter())
 
     # 调试日志 handler：仅 DEBUG → debug.log（按天滚动，backupCount=0 不自动删除）
     debug_handler = TimedRotatingFileHandler(
@@ -146,6 +169,7 @@ def setup_logging() -> None:
     console_handler.setFormatter(formatter)
     console_handler.setLevel(logging.DEBUG)
     console_handler.addFilter(_DebugLogGateFilter())
+    console_handler.addFilter(_AsyncioCloseResetFilter())
 
     root.addHandler(app_handler)
     root.addHandler(debug_handler)
