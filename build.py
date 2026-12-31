@@ -8,6 +8,7 @@
 import subprocess
 import sys
 import shutil
+import zipfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent
@@ -32,6 +33,25 @@ DATAS = [
 
 # PyInstaller --add-data 在不同平台使用不同分隔符
 _SEP = ";" if sys.platform == "win32" else ":"
+
+
+def get_flet_desktop_app_dir() -> Path | None:
+    """定位 flet-desktop 自带的 Flutter 客户端运行时目录（flet.exe 及引擎 DLL）。
+
+    该目录必须随程序一起打包：PyInstaller 不会自动收集包内数据文件，缺失时
+    flet 启动阶段会尝试从 GitHub 下载 flet-windows.zip，在受限网络下直接抛出
+    getaddrinfo 异常，主窗口尚未创建程序即崩溃。
+    """
+    try:
+        import flet_desktop
+    except ImportError:
+        print("[build] 未安装 flet-desktop，无法打包桌面运行时")
+        return None
+    app_dir = Path(flet_desktop.__file__).resolve().parent / "app"
+    if not app_dir.is_dir():
+        print(f"[build] 未找到 flet-desktop 运行时目录: {app_dir}")
+        return None
+    return app_dir
 
 # -------- Inno Setup 配置 --------
 PUBLISHER = "2027届高三（4）班"
@@ -121,12 +141,27 @@ def find_iscc():
     return None
 
 
+def get_chinese_isl_name() -> str:
+    """确定当前 Inno Setup 版本可用的简体中文语言文件名。
+
+    Inno Setup 6 为 Chinese.isl，Inno Setup 7 更名为 ChineseSimplified.isl。
+    """
+    iscc = find_iscc()
+    if iscc:
+        langs_dir = Path(iscc).parent / "Languages"
+        for name in ("ChineseSimplified.isl", "Chinese.isl"):
+            if (langs_dir / name).exists():
+                return name
+    return "Chinese.isl"
+
+
 def generate_iss_file():
     """根据应用常量动态生成 Inno Setup 脚本"""
     dist_dir = PROJECT_ROOT / "dist" / APP_NAME
     output_dir = PROJECT_ROOT / "dist"
     icon_file = PROJECT_ROOT / ICON_FILE
     iss_path = PROJECT_ROOT / "config" / ISS_FILENAME
+    chinese_isl = get_chinese_isl_name()
 
     # f-string 转义规则：{{ → {, }} → }, \\ → \
     # Inno Setup 中 {#var} 是预处理器变量，{const} 是内置常量
@@ -151,11 +186,12 @@ PrivilegesRequiredOverridesAllowed=commandline
 OutputDir={output_dir}
 OutputBaseFilename=RandomSelector_v{APP_VERSION}_Setup
 SetupIconFile={icon_file}
+Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 
 [Languages]
-Name: "chinese"; MessagesFile: "compiler:Languages\\Chinese.isl"
+Name: "chinese"; MessagesFile: "compiler:Languages\\{chinese_isl}"
 
 [Tasks]
 Name: "desktopicon"; Description: "{{cm:CreateDesktopIcon}}"; GroupDescription: "{{cm:AdditionalIcons}}"; Flags: unchecked
@@ -223,6 +259,13 @@ def build():
     for src, dest in DATAS:
         add_data_args.extend(["--add-data", f"{src}{_SEP}{dest}"])
 
+    # flet 桌面运行时必须打包（路径与 flet_desktop.get_package_bin_dir() 一致）
+    flet_app_dir = get_flet_desktop_app_dir()
+    if flet_app_dir is None:
+        print("[build] 缺少 flet-desktop 桌面运行时，中止打包（否则产物在离线/受限网络下无法启动）")
+        sys.exit(1)
+    add_data_args.extend(["--add-data", f"{flet_app_dir}{_SEP}flet_desktop/app"])
+
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--name", APP_NAME,
@@ -246,11 +289,36 @@ def build():
     print(f"[build] 输出目录: {dist_dir}")
 
 
+def build_portable_zip():
+    """将打包目录压缩为绿色便携版 ZIP（免安装，适合拷贝到离线电脑使用）。
+
+    跳过运行期生成的顶层 config/ 目录（日志、设置、数据文件），
+    解压后首次启动会自动重新初始化。
+    """
+    dist_dir = PROJECT_ROOT / "dist" / APP_NAME
+    zip_path = PROJECT_ROOT / "dist" / f"{APP_NAME}_v{APP_VERSION}_Portable.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for path in sorted(dist_dir.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(dist_dir)
+            if rel.parts and rel.parts[0] == "config":
+                continue
+            zf.write(path, f"{APP_NAME}/{rel.as_posix()}")
+
+    print(f"[build] 便携版已生成: {zip_path}  ({zip_path.stat().st_size / 1048576:.1f} MB)")
+    return zip_path
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="PyInstaller 打包脚本")
     parser.add_argument("--clean-only", action="store_true", help="仅清理打包产物")
     parser.add_argument("--no-installer", action="store_true", help="跳过 Inno Setup 安装包生成")
+    parser.add_argument("--no-zip", action="store_true", help="跳过绿色便携版 ZIP 生成")
     args = parser.parse_args()
 
     if args.clean_only:
@@ -258,6 +326,8 @@ def main():
     else:
         clean()
         build()
+        if not args.no_zip:
+            build_portable_zip()
         if not args.no_installer:
             build_installer()
 

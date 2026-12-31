@@ -6,7 +6,9 @@
 
 ### 方式一：下载可执行文件（推荐）
 
-从 [GitHub Releases](https://github.com/BaiLingXi-0136/RandomSelector/releases) 下载、运行 `RandomSelector_版本号_Setup.exe`，无需安装 Python 或任何依赖。
+从 [GitHub Releases](https://github.com/BaiLingXi-0136/RandomSelector/releases) 下载、运行 `RandomSelector_v版本号_Setup.exe` 安装包，或下载 `RandomSelector_v版本号_Portable.zip` 绿色便携版（解压后直接运行 `RandomSelector.exe`），无需安装 Python 或任何依赖。
+
+> 注意：程序未进行代码签名，首次运行时 Windows SmartScreen 可能提示"Windows 已保护你的电脑"，点击 **更多信息 → 仍要运行** 即可。若学校/单位网络受限导致 SmartScreen 分析等待过久，可右键安装包 → **属性 → 勾选"解除锁定"**，或直接使用便携版 ZIP。
 
 ### 方式二：从源码运行（开发者专用）
 

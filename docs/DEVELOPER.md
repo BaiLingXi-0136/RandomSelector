@@ -338,6 +338,9 @@ python build.py --clean-only # 仅清理
 1. `generate_version_file()` — 从 `constants.APP_VERSION` 动态生成 `config/version_info.txt`
 2. `clean()` — 删除 `build/`、`dist/`、`*.spec`、`version_info.txt`
 3. `build()` — 调用 PyInstaller，`--windowed` 模式（README.md 通过 DATAS 自动打包）
+4. 自动将 `flet_desktop/app`（Flutter 客户端运行时）打包至 `_internal/flet_desktop/app`。该运行时缺失时，Flet 启动阶段会尝试从 GitHub 下载 `flet-windows.zip`，受限网络下会在主窗口创建前直接崩溃，因此必须随程序打包。
+5. `build_portable_zip()` — 生成 `dist/RandomSelector_v{APP_VERSION}_Portable.zip` 绿色便携版（跳过运行期顶层 `config/` 目录），可用 `--no-zip` 跳过
+6. `build_installer()` — 生成 Inno Setup 脚本（`Compression=lzma2/ultra64` 最大压缩）并编译安装包，可用 `--no-installer` 跳过
 
 ### 4.10 `update_check.py` — 版本更新检测
 
