@@ -15,8 +15,8 @@
 git clone https://github.com/BaiLingXi-0136/RandomSelector.git
 cd RandomSelector
 
-# 安装依赖
-pip install flet pandas
+# 安装依赖（版本已锁定，见 requirements.txt）
+pip install -r requirements.txt
 
 # 启动程序
 python main.py
@@ -34,12 +34,16 @@ git pull origin main
 
 **依赖说明：**
 
-| 依赖        | 版本要求 | 用途               |
-|-------------|----------|--------------------|
-| Python      | ≥ 3.8    | 运行环境           |
-| flet        | ≥ 0.21.0 | GUI 桌面应用框架   |
-| pandas      | ≥ 1.3.0  | Excel 文件读写     |
-| pyinstaller | ≥ 3.1.0  | 打包为 exe（可选） |
+| 依赖         | 版本要求   | 用途                                       |
+|--------------|------------|--------------------------------------------|
+| Python       | ≥ 3.12     | 运行环境                                   |
+| flet         | == 0.28.3  | GUI 桌面应用框架（固定版本，1.x 不兼容）   |
+| flet-desktop | == 0.28.3  | Flet 桌面端运行时（Windows 必需）          |
+| pandas       | == 3.1.2   | Excel 文件读写                             |
+| openpyxl     | == 3.1.5   | pandas 读写 `.xlsx` 的引擎                 |
+| pyinstaller  | ≥ 3.1.0    | 打包为 exe（可选）                         |
+
+> 运行依赖的完整锁定版本见仓库根目录 `requirements.txt`。
 
 ### 数据文件
 

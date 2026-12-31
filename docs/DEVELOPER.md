@@ -24,9 +24,9 @@
 |--------|-----------------------------------------------------|
 | 项目名称   | 随机点名系统 (RandomSelector)                       |
 | 当前版本   | `4.5.2`（定义于 `constants.py:5`）                  |
-| 技术栈    | Python 3.8+ / Flet (Flutter) / pandas / PyInstaller |
+| 技术栈    | Python 3.12+ / Flet 0.28.3 (Flutter) / pandas / PyInstaller |
 | 目标平台   | Windows 桌面                                        |
-| GUI 框架 | Flet ≥ 0.21.0（基于 Flutter 的 Python 绑定）        |
+| GUI 框架 | Flet == 0.28.3（固定版本，基于 Flutter 的 Python 绑定） |
 | 数据存储   | Excel `.xlsx`（pandas 读写）                        |
 | 配置存储   | JSON (`config/settings.json`)                       |
 
@@ -143,11 +143,11 @@ CreateMutexW("Local\RandomSelector_v4")  →  ERROR_ALREADY_EXISTS (183)  →  s
 ### 3.1 基本要求
 
 ```bash
-# Python 3.8+
+# Python 3.12+
 python --version
 
-# 安装依赖
-pip install flet>=0.21.0 pandas>=1.3.0
+# 安装依赖（版本已锁定，见 requirements.txt）
+pip install -r requirements.txt
 
 # 安装打包工具（仅构建时）
 pip install pyinstaller>=3.1
@@ -703,9 +703,9 @@ print(page.controls)
 # 查看控件属性
 print(dir(some_control))
 
-# Flet 版本
-import flet as ft
-print(ft.__version__)
+# Flet 版本（flet 0.28.x 无 ft.__version__，需从包元数据读取）
+import importlib.metadata
+print(importlib.metadata.version("flet"))
 ```
 
 ---
@@ -741,10 +741,13 @@ MOPPING_COUNT = 3          # 拖地模式固定人数
 
 ### 9.5 升级 Flet 版本
 
+当前锁定 `flet==0.28.3` 与 `flet-desktop==0.28.3`（见 `requirements.txt`），代码按 0.28.3 API 编写，Flet 1.x 不兼容。
+
 1. 阅读 [Flet API参考](https://flet.dev/docs/reference/) 了解破坏性变更
 2. 检查 `error_handler.py` 中的 monkey-patch 是否仍然兼容（`_Page__context_wrapper` 属性名可能变化）
 3. 全面测试所有 UI 交互（尤其嵌套滚动容器、动画、表格渲染）
-4. 更新 CLAUDE.md 和本文件中的版本要求
+4. 更新 `requirements.txt`（`pip install flet==<新版本> flet-desktop==<新版本>` 后重新 `pip freeze`）
+5. 更新 CLAUDE.md、README.md 和本文件中的版本要求
 
 ### 9.6 更换程序图标
 
