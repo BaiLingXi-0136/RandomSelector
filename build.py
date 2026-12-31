@@ -114,17 +114,8 @@ def clean():
 
 
 def find_iscc():
-    """查找 Inno Setup 编译器（ISCC.exe）"""
-    candidates = [
-        r"D:\Software\Inno Setup 6\ISCC.exe",
-        r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-        r"C:\Program Files\Inno Setup 6\ISCC.exe",
-    ]
-    for path in candidates:
-        if Path(path).exists():
-            return path
-    # 尝试从 PATH 查找
-    result = subprocess.run(["where", "iscc"], capture_output=True, text=True)
+    """查找 Inno Setup 编译器（ISCC.exe），以环境变量路径为查找依据"""
+    result = subprocess.run(["where", "iscc"], capture_output=True, text=True, errors="ignore")
     if result.returncode == 0:
         return result.stdout.strip().split("\n")[0]
     return None
