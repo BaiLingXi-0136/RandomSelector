@@ -18,9 +18,10 @@
 import logging
 import shutil
 import sys
+from datetime import datetime
 from pathlib import Path
 
-from config import BASE_DIR, LOG_ARCHIVE_DIR
+from config import BASE_DIR, LOG_ARCHIVE_DIR, get_data_file_path
 from constants import MAX_LOG_FILES
 
 # ---------- 常量 ----------
@@ -181,10 +182,27 @@ def _unique_archive_path(filename: str) -> Path:
         index += 1
 
 
+def _backup_data_file() -> None:
+    """将当前数据文件备份至归档目录（文件名附带时间戳，重名追加后缀）。"""
+    try:
+        data_file = get_data_file_path()
+        if not data_file.is_file():
+            return
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        target_name = f"{data_file.stem}_{timestamp}{data_file.suffix}"
+        shutil.copy2(str(data_file), str(_unique_archive_path(target_name)))
+    except Exception:
+        pass
+
+
 def archive_old_logs() -> None:
-    """将超出 MAX_LOG_FILES 的最旧日志移入 config/logs/archive/ 永久保留。"""
+    """将超出 MAX_LOG_FILES 的最旧日志移入 config/logs/archive/ 永久保留。
+
+    发生归档时，同步将当前数据文件备份到同一归档目录。
+    """
     try:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
+        archived = False
         for pattern in _ARCHIVE_LOG_PATTERNS:
             logs = _collect_logs(pattern)
             overflow = len(logs) - MAX_LOG_FILES
@@ -194,8 +212,11 @@ def archive_old_logs() -> None:
             for oldest in logs[:overflow]:
                 try:
                     shutil.move(str(oldest), str(_unique_archive_path(oldest.name)))
+                    archived = True
                 except OSError:
                     pass
+        if archived:
+            _backup_data_file()
     except Exception:
         pass
 
