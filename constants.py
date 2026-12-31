@@ -6,7 +6,7 @@ APP_VERSION = "4.5.2"
 MUTEX_NAME = r"Local\RandomSelector_v4"
 
 # ==================== 数值限制 ====================
-MAX_LOG_FILES = 30            # 日志文件最大保留数量（超出后归档至 logs/archive/）
+MAX_LOG_FILES = 3            # 日志文件最大保留数量（超出后归档至 logs/archive/）
 MAX_SELECTION_COUNT = 20
 MIN_SELECTION_COUNT = 1
 MOPPING_COUNT = 3            # 拖地模式默认选择人数

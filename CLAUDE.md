@@ -97,7 +97,7 @@ Flet 将同步事件处理器（`on_click` 等）通过 `ThreadPoolExecutor` 执
 - **格式**：`[时间戳.毫秒] [级别] [模块] 消息` — 模块名裁剪/补齐至 8 字符，级别名统一为 5 字符（`INFO` / `WARN ` / `ERROR`）
 - **级别**：`DEBUG`（调试）、`INFO`（正常操作）、`WARN`（需注意）、`ERROR`（异常）
 - **模块标签**：APP / FILE / CONFIG / SELECT / BACKTRACK / CLEAR / ERROR
-- **超量归档**（`archive_old_logs()`）：按 `error_*.log`、`app*`、`debug*` 三组分别按 mtime 排序，超出 `MAX_LOG_FILES`（30）的最旧文件移入 `config/logs/archive/` 永久保留；跳过当前活动文件 `app.log` / `debug.log`；重名追加 `_1`、`_2` 后缀。启动时（`setup_logging()`）和写入异常日志时触发
+- **超量归档**（`archive_old_logs()`）：按 `error_*.log`、`app*`、`debug*` 三组分别按 mtime 排序，超出 `MAX_LOG_FILES`（3）的最旧文件移入 `config/logs/archive/` 永久保留；跳过当前活动文件 `app.log` / `debug.log`；重名追加 `_1`、`_2` 后缀。启动时（`setup_logging()`）和写入异常日志时触发
 - 异常同时写入主日志和独立的 `error_YYYYMMDD_HHMMSS.log`（用于弹窗展示路径）
 - 已取消原有的手动导出功能（`工具 → 导出结果...`），所有操作由日志自动记录
 

@@ -278,7 +278,7 @@ def setup_error_handler(page: ft.Page)   # 注册异常钩子（在 main 中尽�
 ```
 
 **日志位置**：`config/logs/error_YYYYMMDD_HHMMSS.log`
-**日志轮转**：每组日志最多保留 `MAX_LOG_FILES`（默认 30）个，超出的旧日志移入 `config/logs/archive/` 永久保留（由 `logger.archive_old_logs()` 处理，启动时和写入异常日志时触发）
+**日志轮转**：每组日志最多保留 `MAX_LOG_FILES`（默认 3）个，超出的旧日志移入 `config/logs/archive/` 永久保留（由 `logger.archive_old_logs()` 处理，启动时和写入异常日志时触发）
 
 ### 4.6 `dialogs.py` — 对话框工厂
 

@@ -102,7 +102,7 @@ git pull origin main
 
 - **弹窗提示**：显示错误类型、描述及完整 Traceback，用户可复制反馈
 - **日志文件**：Traceback 自动写入 `config/logs/error_YYYYMMDD_HHMMSS.log`
-- **日志轮转**：超出上限（30）的旧日志自动归档至 `config/logs/archive/`，不再删除
+- **日志轮转**：超出上限的旧日志自动归档至 `config/logs/archive/`，不再删除
 - **测试入口**：菜单 **工具 → 测试错误捕获** 可手动触发异常，验证捕获机制是否正常
 
 ### 版本更新检测
