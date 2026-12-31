@@ -47,8 +47,9 @@ class FileLockMonitor:
         if self._running:
             return
         self._running = True
-        self._thread = threading.Thread(target=self._monitor_loop, daemon=True)
-        self._thread.start()
+        thread = threading.Thread(target=self._monitor_loop, daemon=True)
+        self._thread = thread
+        thread.start()
 
     def stop(self):
         """停止监测线程"""

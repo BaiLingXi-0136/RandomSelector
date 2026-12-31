@@ -207,6 +207,16 @@ def _show_update_available_dialog(
         if on_download:
             on_download()
 
+    actions = [
+        ft.TextButton("前往下载", on_click=_go_to_releases),
+        ft.TextButton("关闭", on_click=lambda _: page.close(dialog)),
+    ]
+    if on_download:
+        actions.insert(
+            0,
+            ft.TextButton(BTN_DOWNLOAD_BACKGROUND, on_click=_on_background_download),
+        )
+
     dialog = ft.AlertDialog(
         title=ft.Text(UPDATE_TITLE_AVAILABLE),
         content=ft.Text(
@@ -216,14 +226,8 @@ def _show_update_available_dialog(
         ),
         content_padding=ft.padding.symmetric(horizontal=24, vertical=20),
         bgcolor=COLOR_SUCCESS_BG,
-        actions=[
-            ft.TextButton(BTN_DOWNLOAD_BACKGROUND, on_click=_on_background_download) if on_download else None,
-            ft.TextButton("前往下载", on_click=_go_to_releases),
-            ft.TextButton("关闭", on_click=lambda _: page.close(dialog)),
-        ],
+        actions=actions,
     )
-    # 过滤掉 None 按钮
-    dialog.actions = [a for a in dialog.actions if a is not None]
     page.open(dialog)
 
 

@@ -47,6 +47,9 @@ def get_flet_desktop_app_dir() -> Path | None:
     except ImportError:
         print("[build] 未安装 flet-desktop，无法打包桌面运行时")
         return None
+    if flet_desktop.__file__ is None:
+        print("[build] 无法定位 flet-desktop 包路径")
+        return None
     app_dir = Path(flet_desktop.__file__).resolve().parent / "app"
     if not app_dir.is_dir():
         print(f"[build] 未找到 flet-desktop 运行时目录: {app_dir}")

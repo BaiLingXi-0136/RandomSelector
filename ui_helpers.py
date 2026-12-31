@@ -140,7 +140,7 @@ def build_split_personnel_tables(df: pd.DataFrame, include_status: bool = True) 
         right_df, include_status, start_index=mid + 1
     ) if len(right_df) > 0 else None
 
-    tables = [
+    tables: list[ft.Control] = [
         ft.Column([left_table], expand=True, scroll=ft.ScrollMode.AUTO),
     ]
     if right_table is not None:

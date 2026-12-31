@@ -32,7 +32,6 @@ def _exit_handler():
         pass
 
 
-# noinspection PyUnresolvedReferences
 def _ensure_single_instance() -> bool:
     """检查是否已有实例在运行。
 
@@ -129,8 +128,10 @@ def main(page: ft.Page):
     app_ui = RandomSelectorUI()
     main_view = app_ui.build_main_view()
 
-    page.overlay.append(app_ui.file_picker)
-    page.overlay.append(app_ui.md_file_picker)
+    if app_ui.file_picker is not None:
+        page.overlay.append(app_ui.file_picker)
+    if app_ui.md_file_picker is not None:
+        page.overlay.append(app_ui.md_file_picker)
     page.add(main_view)
 
     # 首次运行：弹出帮助界面

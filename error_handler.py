@@ -15,6 +15,7 @@ Flet 内部将同步事件处理器（on_click 等）通过 ThreadPoolExecutor �
 import functools
 import sys
 import traceback
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -31,20 +32,19 @@ from constants import (
 
 # 保存 page 引用
 _page_ref: ft.Page | None = None
-_original_excepthook = None
+# 模块加载时保存原始 excepthook，供兜底钩子链式调用
+_original_excepthook: Callable[..., None] = sys.excepthook
 
 
 def setup_error_handler(page: ft.Page) -> None:
     """注册全局异常钩子。应在 main(page) 中尽早调用。"""
-    global _page_ref, _original_excepthook
+    global _page_ref
     _page_ref = page
 
     # 主路径：拦截 Flet 内部事件处理器中的异常
     _patch_flet_handler(page)
 
     # 兜底：Flet 事件循环之外的异常（如后台线程）
-    if _original_excepthook is None:
-        _original_excepthook = sys.excepthook
     sys.excepthook = _exception_hook
 
 
@@ -101,9 +101,7 @@ def _exception_hook(exc_type, exc_value, exc_tb):
     """sys.excepthook 回调 — Flet 事件循环之外的异常。"""
     log_path = _write_exception_log(exc_type, exc_value, exc_tb)
     _show_error_dialog(exc_type, exc_value, log_path)
-
-    if _original_excepthook is not None:
-        _original_excepthook(exc_type, exc_value, exc_tb)
+    _original_excepthook(exc_type, exc_value, exc_tb)
 
 
 # ---------------------------------------------------------------------------

@@ -193,7 +193,7 @@ def show_options_dialog(
 
     def on_confirm(_e):
         try:
-            val = int(seed_input.value)
+            val = int((seed_input.value or "").strip())
             if val < 0:
                 raise ValueError
         except ValueError:
@@ -202,10 +202,11 @@ def show_options_dialog(
             return
 
         page.close(dialog)
+        download_value = download_path_text.value or ""
         on_save(
-            seed_checkbox.value, val, auto_check_checkbox.value,
-            download_path_text.value if download_path_text.value != "默认（Downloads 文件夹）" else "",
-            debug_log_checkbox.value,
+            bool(seed_checkbox.value), val, bool(auto_check_checkbox.value),
+            download_value if download_value != "默认（Downloads 文件夹）" else "",
+            bool(debug_log_checkbox.value),
         )
 
     def on_cancel(_e):

@@ -611,8 +611,9 @@ class DownloadManager:
             except Exception as e:
                 on_error(DOWNLOAD_ERROR_UNKNOWN.format(str(e)))
 
-        self._thread = threading.Thread(target=_run, daemon=True)
-        self._thread.start()
+        thread = threading.Thread(target=_run, daemon=True)
+        self._thread = thread
+        thread.start()
 
     def cancel_download(self):
         """取消正在进行的下载（线程安全）。"""

@@ -8,7 +8,7 @@ from pathlib import Path
 import flet as ft
 import pandas as pd
 
-from config import DATA_DIR, load_settings, save_settings
+from config import load_settings, save_settings
 from constants import (
     APP_TITLE, APP_VERSION, BUTTON_WIDTH, COLOR_DANGER, COLOR_PRIMARY, COLOR_WARNING,
     COLOR_BORDER, COLOR_ERROR_BG, COLOR_HINT, COLOR_INFO_BG, COLOR_LIGHT_BG,
@@ -133,6 +133,7 @@ class RandomSelectorUI:
                 self._effective_seed = self._seed_value
             else:
                 self._effective_seed = _stdlib_random.randint(1, 2**31 - 1)
+        assert self._effective_seed is not None
         return self._effective_seed
 
     @property
@@ -454,8 +455,9 @@ class RandomSelectorUI:
             self._download_percent_text.color = COLOR_SUBTLE
             self._download_progress_container.update()
 
-        self._download_manager = DownloadManager()
-        self._download_manager.start_download(
+        manager = DownloadManager()
+        self._download_manager = manager
+        manager.start_download(
             version=version,
             dest_dir=downloads_dir,
             on_progress=self._on_download_progress,
@@ -507,7 +509,10 @@ class RandomSelectorUI:
 
         # 预计剩余时间
         if eta > 0:
-            self._download_speed_text.value += "  ·  " + DOWNLOAD_ETA.format(_format_seconds(eta))
+            self._download_speed_text.value = (
+                (self._download_speed_text.value or "")
+                + "  ·  " + DOWNLOAD_ETA.format(_format_seconds(eta))
+            )
 
         self._download_progress_container.update()
 
@@ -946,11 +951,13 @@ class RandomSelectorUI:
     # ==================== 临时模式 ====================
 
     def _temporary_mode_selection(self):
-        if not self._is_temp_count_valid():
-            self._apply_temp_count_validation(self.temp_count_input)
+        count_input = self.temp_count_input
+        if count_input is None or not self._is_temp_count_valid():
+            if count_input is not None:
+                self._apply_temp_count_validation(count_input)
             return
 
-        count = int(self.temp_count_input.value.strip())
+        count = int((count_input.value or "").strip())
 
         all_personnel = self.personnel_manager.get_all_personnel()
         all_personnel = self._filter_out_backtracked(all_personnel)
@@ -1011,6 +1018,8 @@ class RandomSelectorUI:
         if self.personnel_manager.df is None and not self.personnel_manager.load_data():
             return False
         df = self.personnel_manager.df
+        if df is None:
+            return False
         today_str = datetime.now().strftime('%Y-%m-%d')
         mask = (df['是否已选'] == '是') & (
             df['选择时间'].astype(str).str.startswith(today_str)
@@ -1024,6 +1033,8 @@ class RandomSelectorUI:
             return
 
         df = self.personnel_manager.df
+        if df is None:
+            return
         selected_mask = df['是否已选'] == '是'
         selected_df = df[selected_mask].copy()
 
@@ -1528,7 +1539,10 @@ class RandomSelectorUI:
             self.result_area.update()
             return
 
-        selected_count = (self.personnel_manager.df['是否已选'] == '是').sum()
+        df = self.personnel_manager.df
+        if df is None:
+            return
+        selected_count = (df['是否已选'] == '是').sum()
         if selected_count == 0:
             self.result_area.controls.clear()
             self.result_area.controls.append(
