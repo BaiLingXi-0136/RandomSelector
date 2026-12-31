@@ -16,9 +16,12 @@
 """
 
 import logging
+import shutil
 import sys
+from pathlib import Path
 
-from config import BASE_DIR
+from config import BASE_DIR, LOG_ARCHIVE_DIR
+from constants import MAX_LOG_FILES
 
 # ---------- 常量 ----------
 
@@ -28,6 +31,12 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 # 模块名最多显示 8 个字符
 _MODULE_MAX_LEN = 8
+
+# 当前正在写入的日志文件，归档时跳过
+_ACTIVE_LOG_FILES = {"app.log", "debug.log"}
+
+# 按分组归档的日志文件名模式
+_ARCHIVE_LOG_PATTERNS = ("error_*.log", "app*", "debug*")
 
 # 调试日志开关（默认关闭，由 config/settings.json 中的 debug_log_enabled 控制）
 _debug_log_enabled = False
@@ -77,7 +86,7 @@ _initialized = False
 def setup_logging() -> None:
     """初始化日志系统（在 main.py 启动时调用一次）。
 
-    - 按天滚动文件日志，保留 30 天
+    - 按天滚动文件日志，超出数量上限的旧日志归档至 config/logs/archive/
     - 同时输出到 stdout（开发调试用）
     """
     global _initialized
@@ -86,6 +95,7 @@ def setup_logging() -> None:
     _initialized = True
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+    archive_old_logs()
 
     # 避免重复添加 handler（测试等场景）
     root = logging.getLogger()
@@ -101,24 +111,24 @@ def setup_logging() -> None:
 
     from logging.handlers import TimedRotatingFileHandler
 
-    # 主日志 handler：INFO 及以上 → app.log（按天滚动，保留 30 天）
+    # 主日志 handler：INFO 及以上 → app.log（按天滚动，backupCount=0 不自动删除）
     app_handler = TimedRotatingFileHandler(
         filename=str(LOG_DIR / "app.log"),
         when="midnight",
         interval=1,
-        backupCount=30,
+        backupCount=0,
         encoding="utf-8",
     )
     app_handler.suffix = "%Y-%m-%d"
     app_handler.setFormatter(formatter)
     app_handler.setLevel(logging.INFO)
 
-    # 调试日志 handler：仅 DEBUG → debug.log（按天滚动，保留 30 天）
+    # 调试日志 handler：仅 DEBUG → debug.log（按天滚动，backupCount=0 不自动删除）
     debug_handler = TimedRotatingFileHandler(
         filename=str(LOG_DIR / "debug.log"),
         when="midnight",
         interval=1,
-        backupCount=30,
+        backupCount=0,
         encoding="utf-8",
     )
     debug_handler.suffix = "%Y-%m-%d"
@@ -135,6 +145,59 @@ def setup_logging() -> None:
     root.addHandler(app_handler)
     root.addHandler(debug_handler)
     root.addHandler(console_handler)
+
+
+# ---------- 日志归档 ----------
+
+
+def _collect_logs(pattern: str) -> list[Path]:
+    """收集匹配模式的日志文件（不含当前活动日志），按修改时间从旧到新排序。"""
+    logs = []
+    for path in LOG_DIR.glob(pattern):
+        try:
+            if not path.is_file() or path.name in _ACTIVE_LOG_FILES:
+                continue
+            # 仅保留日志类文件（app.log、app.log.2026-08-03 等）
+            if path.suffix not in (".log", "") and ".log." not in path.name:
+                continue
+            logs.append(path)
+        except OSError:
+            continue
+    return sorted(logs, key=lambda p: p.stat().st_mtime)
+
+
+def _unique_archive_path(filename: str) -> Path:
+    """返回归档目录中不冲突的目标路径，重名时追加 _1、_2 后缀。"""
+    target = LOG_ARCHIVE_DIR / filename
+    if not target.exists():
+        return target
+    stem = Path(filename).stem
+    suffix = Path(filename).suffix
+    index = 1
+    while True:
+        candidate = LOG_ARCHIVE_DIR / f"{stem}_{index}{suffix}"
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def archive_old_logs() -> None:
+    """将超出 MAX_LOG_FILES 的最旧日志移入 config/logs/archive/ 永久保留。"""
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        for pattern in _ARCHIVE_LOG_PATTERNS:
+            logs = _collect_logs(pattern)
+            overflow = len(logs) - MAX_LOG_FILES
+            if overflow <= 0:
+                continue
+            LOG_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+            for oldest in logs[:overflow]:
+                try:
+                    shutil.move(str(oldest), str(_unique_archive_path(oldest.name)))
+                except OSError:
+                    pass
+    except Exception:
+        pass
 
 
 def set_debug_log_enabled(enabled: bool) -> None:

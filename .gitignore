@@ -2,11 +2,8 @@
 __pycache__/
 build/
 dist/
-.claude/
-CLAUDE.md
 *.spec
 *.iss
+docs/superpowers/
 config/version_info.txt
 config/logs/
-docs/FLET_MIGRATION.md
-push.sh

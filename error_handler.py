@@ -23,7 +23,7 @@ import flet as ft
 from config import LOG_DIR
 from constants import (
     BTN_CONFIRM, COLOR_DANGER, COLOR_ERROR_BG,
-    FONT_SIZE_SMALL, FONT_SIZE_BODY, MAX_LOG_FILES,
+    FONT_SIZE_SMALL, FONT_SIZE_BODY,
 )
 
 # ---------- 日志目录 ----------
@@ -142,31 +142,11 @@ def _write_exception_log(exc_type, exc_value, exc_tb) -> Path | None:
         except Exception:
             pass
 
-        _cleanup_old_logs()
+        from logger import archive_old_logs
+        archive_old_logs()
         return log_path
     except Exception:
         return None
-
-
-def _cleanup_old_logs() -> None:
-    """删除超出数量限制的旧错误日志和应用日志。"""
-    try:
-        # 清理旧的独立错误日志文件
-        error_logs = sorted(LOG_DIR.glob("error_*.log"), key=lambda p: p.stat().st_mtime)
-        while len(error_logs) > MAX_LOG_FILES:
-            oldest = error_logs.pop(0)
-            oldest.unlink(missing_ok=True)
-
-        # 清理旧的按天应用日志（app_*.log 和 app.log.2026-08-03 格式）
-        app_logs = sorted(
-            [p for p in LOG_DIR.glob("app*") if p.suffix in (".log", "") or ".log." in p.name],
-            key=lambda p: p.stat().st_mtime,
-        )
-        while len(app_logs) > MAX_LOG_FILES:
-            oldest = app_logs.pop(0)
-            oldest.unlink(missing_ok=True)
-    except Exception:
-        pass
 
 
 # ---------------------------------------------------------------------------

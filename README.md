@@ -102,7 +102,7 @@ git pull origin main
 
 - **弹窗提示**：显示错误类型、描述及完整 Traceback，用户可复制反馈
 - **日志文件**：Traceback 自动写入 `config/logs/error_YYYYMMDD_HHMMSS.log`
-- **日志轮转**：自动清理旧日志，最多保留 20 个错误日志文件
+- **日志轮转**：超出上限（30）的旧日志自动归档至 `config/logs/archive/`，不再删除
 - **测试入口**：菜单 **工具 → 测试错误捕获** 可手动触发异常，验证捕获机制是否正常
 
 ### 版本更新检测
@@ -158,7 +158,8 @@ config/
 └── logs/
      ├── error_YYYYMMDD_HHMMSS.log      # 错误日志信息
      ├── app.log                        # 应用日志
-     └── debug.log                      # Flet框架等调试信息
+     ├── debug.log                      # Flet框架等调试信息
+     └── archive/                       # 归档的旧日志（永久保留）
 ```
 
 设置文件 `settings.json` 包含的字段：
