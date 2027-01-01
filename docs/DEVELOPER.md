@@ -279,7 +279,8 @@ def setup_error_handler(page: ft.Page)   # 注册异常钩子（在 main 中尽�
 
 **日志位置**：`config/logs/error_YYYYMMDD_HHMMSS.log`
 **日志轮转**：每组日志最多保留 `MAX_LOG_FILES`（默认 3）个，超出的旧日志移入 `config/logs/archive/` 永久保留（由 `logger.archive_old_logs()` 处理，启动时和写入异常日志时触发）
-**数据快照与配对备份**：每次 `PersonnelManager.save_data()` 成功写入后，`logger.snapshot_data_file()` 将数据文件复制到 `config/data_snapshots/`（命名 `{stem}_{YYYYMMDD_HHMMSS}{suffix}`）。归档旧日志时，按其文件名中的日期（`*.log.YYYY-MM-DD` / `error_YYYYMMDD_HHMMSS.log`）取当天最后一份快照移入 `archive/`；找不到对应日期的快照时仅归档日志，不备份数据文件
+**轮转命名**：`app.log` / `debug.log` 轮转后的文件名由 `handler.namer` 转换为 `app_YYYY-MM-DD.log` / `debug_YYYY-MM-DD.log`（保留 `.log` 后缀）；归档与日期解析同时兼容旧格式 `*.log.YYYY-MM-DD`
+**数据快照与配对备份**：每次 `PersonnelManager.save_data()` 成功写入后，`logger.snapshot_data_file()` 将数据文件复制到 `config/data_snapshots/`（命名 `{stem}_{YYYYMMDD_HHMMSS}{suffix}`）。归档旧日志时，按其文件名中的日期（`app_YYYY-MM-DD.log` / `debug_YYYY-MM-DD.log` / `error_YYYYMMDD_HHMMSS.log`）取当天最后一份快照移入 `archive/`；找不到对应日期的快照时仅归档日志，不备份数据文件
 
 ### 4.6 `dialogs.py` — 对话框工厂
 

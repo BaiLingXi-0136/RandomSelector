@@ -40,8 +40,10 @@ _ACTIVE_LOG_FILES = {"app.log", "debug.log"}
 # 按分组归档的日志文件名模式
 _ARCHIVE_LOG_PATTERNS = ("error_*.log", "app*", "debug*")
 
-# 日志文件名中的日期提取规则
-_ROTATED_LOG_DATE_RE = re.compile(r"\.log\.(\d{4}-\d{2}-\d{2})$")
+# 日志文件名中的日期提取规则（新格式 app_YYYY-MM-DD.log，兼容旧格式 app.log.YYYY-MM-DD）
+_ROTATED_LOG_NAME_RE = re.compile(r"^(?:app|debug)_(\d{4}-\d{2}-\d{2})\.log$")
+_ROTATED_LOG_DATE_RE = re.compile(r"^.+\.log\.(\d{4}-\d{2}-\d{2})$")
+_ROTATED_LOG_RENAME_RE = re.compile(r"^(?P<stem>.+)\.log\.(\d{4}-\d{2}-\d{2})$")
 _ERROR_LOG_DATE_RE = re.compile(r"^error_(\d{8})_\d{6}\.log$")
 # 数据快照文件名中的时间戳: {stem}_{YYYYMMDD}_{HHMMSS}{suffix}
 _SNAPSHOT_TS_RE = re.compile(r"_(\d{8})_(\d{6})$")
@@ -153,6 +155,7 @@ def setup_logging() -> None:
         encoding="utf-8",
     )
     app_handler.suffix = "%Y-%m-%d"
+    app_handler.namer = _rotated_log_namer
     app_handler.setFormatter(formatter)
     app_handler.setLevel(logging.INFO)
     app_handler.addFilter(_AsyncioCloseResetFilter())
@@ -166,6 +169,7 @@ def setup_logging() -> None:
         encoding="utf-8",
     )
     debug_handler.suffix = "%Y-%m-%d"
+    debug_handler.namer = _rotated_log_namer
     debug_handler.setFormatter(formatter)
     debug_handler.setLevel(logging.DEBUG)
     debug_handler.addFilter(_DebugOnlyFilter())
@@ -238,20 +242,37 @@ def snapshot_data_file(data_file: Path) -> Path | None:
         return None
 
 
-def _log_file_date(path: Path) -> date | None:
-    """从旧日志文件名中提取其所属日期（无法识别时返回 None）。"""
-    name = path.name
-    match = _ROTATED_LOG_DATE_RE.search(name)
-    fmt = "%Y-%m-%d" if match else None
+def _rotated_log_namer(default_name: str) -> str:
+    """将 TimedRotatingFileHandler 生成的 app.log.YYYY-MM-DD 转为 app_YYYY-MM-DD.log。
+
+    保留 .log 结尾，避免归档重名时产生畸形文件名，并让轮转文件与 error_*.log 风格一致。
+    """
+    path = Path(default_name)
+    match = _ROTATED_LOG_RENAME_RE.match(path.name)
     if match is None:
-        match = _ERROR_LOG_DATE_RE.match(name)
-        fmt = "%Y%m%d" if match else None
-    if match is None or fmt is None:
-        return None
-    try:
-        return datetime.strptime(match.group(1), fmt).date()
-    except ValueError:
-        return None
+        return default_name
+    return str(path.with_name(f"{match.group('stem')}_{match.group(2)}.log"))
+
+
+def _log_file_date(path: Path) -> date | None:
+    """从旧日志文件名中提取其所属日期（无法识别时返回 None）。
+
+    支持新格式 app_YYYY-MM-DD.log / debug_YYYY-MM-DD.log、旧格式 *.log.YYYY-MM-DD
+    以及 error_YYYYMMDD_HHMMSS.log。
+    """
+    name = path.name
+    for regex, fmt in (
+        (_ROTATED_LOG_NAME_RE, "%Y-%m-%d"),
+        (_ROTATED_LOG_DATE_RE, "%Y-%m-%d"),
+        (_ERROR_LOG_DATE_RE, "%Y%m%d"),
+    ):
+        match = regex.match(name)
+        if match:
+            try:
+                return datetime.strptime(match.group(1), fmt).date()
+            except ValueError:
+                return None
+    return None
 
 
 def _latest_snapshot_for(log_date: date) -> Path | None:
