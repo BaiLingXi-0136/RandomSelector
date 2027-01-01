@@ -230,7 +230,7 @@ class PersonnelManager:
     def get_all_personnel() -> DataFrame   # 返回副本
     def get_unselected_personnel() -> DataFrame  # '是否已选' == '否'
     def update_selection_status(indices, selected=True)  # 批量更新选中状态+时间戳
-    def save_data()                   # 写入 Excel（可能因文件被占用抛异常）
+    def save_data()                   # 写入 Excel（可能因文件被占用抛异常），成功后生成数据快照
     def clear_selection_records()     # 重置所有'是否已选'为'否'
 ```
 
@@ -279,6 +279,7 @@ def setup_error_handler(page: ft.Page)   # 注册异常钩子（在 main 中尽�
 
 **日志位置**：`config/logs/error_YYYYMMDD_HHMMSS.log`
 **日志轮转**：每组日志最多保留 `MAX_LOG_FILES`（默认 3）个，超出的旧日志移入 `config/logs/archive/` 永久保留（由 `logger.archive_old_logs()` 处理，启动时和写入异常日志时触发）
+**数据快照与配对备份**：每次 `PersonnelManager.save_data()` 成功写入后，`logger.snapshot_data_file()` 将数据文件复制到 `config/data_snapshots/`（命名 `{stem}_{YYYYMMDD_HHMMSS}{suffix}`）。归档旧日志时，按其文件名中的日期（`*.log.YYYY-MM-DD` / `error_YYYYMMDD_HHMMSS.log`）取当天最后一份快照移入 `archive/`；找不到对应日期的快照时仅归档日志，不备份数据文件
 
 ### 4.6 `dialogs.py` — 对话框工厂
 

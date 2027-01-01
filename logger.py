@@ -16,12 +16,13 @@
 """
 
 import logging
+import re
 import shutil
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
-from config import BASE_DIR, LOG_ARCHIVE_DIR, get_data_file_path, load_settings
+from config import BASE_DIR, DATA_SNAPSHOT_DIR, LOG_ARCHIVE_DIR, load_settings
 from constants import MAX_LOG_FILES
 
 # ---------- 常量 ----------
@@ -38,6 +39,12 @@ _ACTIVE_LOG_FILES = {"app.log", "debug.log"}
 
 # 按分组归档的日志文件名模式
 _ARCHIVE_LOG_PATTERNS = ("error_*.log", "app*", "debug*")
+
+# 日志文件名中的日期提取规则
+_ROTATED_LOG_DATE_RE = re.compile(r"\.log\.(\d{4}-\d{2}-\d{2})$")
+_ERROR_LOG_DATE_RE = re.compile(r"^error_(\d{8})_\d{6}\.log$")
+# 数据快照文件名中的时间戳: {stem}_{YYYYMMDD}_{HHMMSS}{suffix}
+_SNAPSHOT_TS_RE = re.compile(r"_(\d{8})_(\d{6})$")
 
 # 调试日志开关（默认关闭，由 config/settings.json 中的 debug_log_enabled 控制）
 _debug_log_enabled = False
@@ -195,42 +202,111 @@ def _collect_logs(pattern: str) -> list[Path]:
     return sorted(logs, key=lambda p: p.stat().st_mtime)
 
 
-def _unique_archive_path(filename: str) -> Path:
-    """返回归档目录中不冲突的目标路径，重名时追加 _1、_2 后缀。"""
-    target = LOG_ARCHIVE_DIR / filename
+def _unique_path(directory: Path, filename: str) -> Path:
+    """返回目录中不冲突的目标路径，重名时追加 _1、_2 后缀。"""
+    target = directory / filename
     if not target.exists():
         return target
     stem = Path(filename).stem
     suffix = Path(filename).suffix
     index = 1
     while True:
-        candidate = LOG_ARCHIVE_DIR / f"{stem}_{index}{suffix}"
+        candidate = directory / f"{stem}_{index}{suffix}"
         if not candidate.exists():
             return candidate
         index += 1
 
 
-def _backup_data_file() -> None:
-    """将当前数据文件备份至归档目录（文件名附带时间戳，重名追加后缀）。"""
+def snapshot_data_file(data_file: Path) -> Path | None:
+    """将数据文件快照保存至 DATA_SNAPSHOT_DIR（文件名附带时间戳，重名追加后缀）。
+
+    在数据保存成功后调用，归档旧日志时按日志日期配对移入 archive/，
+    从而备份“旧日志时刻”的数据文件而非归档时刻的当前数据。
+    失败静默返回 None，不影响数据保存。
+    """
     try:
-        data_file = get_data_file_path()
+        data_file = Path(data_file)
         if not data_file.is_file():
-            return
+            return None
+        DATA_SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         target_name = f"{data_file.stem}_{timestamp}{data_file.suffix}"
-        shutil.copy2(str(data_file), str(_unique_archive_path(target_name)))
+        target = _unique_path(DATA_SNAPSHOT_DIR, target_name)
+        shutil.copy2(str(data_file), str(target))
+        return target
     except Exception:
+        return None
+
+
+def _log_file_date(path: Path) -> date | None:
+    """从旧日志文件名中提取其所属日期（无法识别时返回 None）。"""
+    name = path.name
+    match = _ROTATED_LOG_DATE_RE.search(name)
+    fmt = "%Y-%m-%d" if match else None
+    if match is None:
+        match = _ERROR_LOG_DATE_RE.match(name)
+        fmt = "%Y%m%d" if match else None
+    if match is None or fmt is None:
+        return None
+    try:
+        return datetime.strptime(match.group(1), fmt).date()
+    except ValueError:
+        return None
+
+
+def _latest_snapshot_for(log_date: date) -> Path | None:
+    """返回与给定日期同一天的最后一份数据快照（无则返回 None）。"""
+    try:
+        if not DATA_SNAPSHOT_DIR.is_dir():
+            return None
+        candidates: list[tuple[datetime, Path]] = []
+        for path in DATA_SNAPSHOT_DIR.iterdir():
+            if not path.is_file():
+                continue
+            match = _SNAPSHOT_TS_RE.search(path.stem)
+            if match is None:
+                continue
+            try:
+                ts = datetime.strptime(match.group(1) + match.group(2), "%Y%m%d%H%M%S")
+            except ValueError:
+                continue
+            if ts.date() == log_date:
+                candidates.append((ts, path))
+        if not candidates:
+            return None
+        candidates.sort(key=lambda item: item[0])
+        return candidates[-1][1]
+    except OSError:
+        return None
+
+
+def _archive_data_snapshot(log_date: date, handled_dates: set[date]) -> None:
+    """将日志日期对应的数据快照移入归档目录（同一次归档内每个日期只处理一次）。"""
+    if log_date in handled_dates:
+        return
+    snapshot = _latest_snapshot_for(log_date)
+    if snapshot is None:
+        return
+    handled_dates.add(log_date)
+    target = LOG_ARCHIVE_DIR / snapshot.name
+    if target.exists():
+        return
+    try:
+        LOG_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(snapshot), str(target))
+    except OSError:
         pass
 
 
 def archive_old_logs() -> None:
     """将超出 MAX_LOG_FILES 的最旧日志移入 config/logs/archive/ 永久保留。
 
-    发生归档时，同步将当前数据文件备份到同一归档目录。
+    每归档一个旧日志，同步将其所属日期最后一份数据快照移入同一归档目录；
+    找不到对应日期的快照时仅归档日志，不备份数据文件。
     """
     try:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        archived = False
+        handled_dates: set[date] = set()
         for pattern in _ARCHIVE_LOG_PATTERNS:
             logs = _collect_logs(pattern)
             overflow = len(logs) - MAX_LOG_FILES
@@ -238,13 +314,13 @@ def archive_old_logs() -> None:
                 continue
             LOG_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
             for oldest in logs[:overflow]:
+                log_date = _log_file_date(oldest)
                 try:
-                    shutil.move(str(oldest), str(_unique_archive_path(oldest.name)))
-                    archived = True
+                    shutil.move(str(oldest), str(_unique_path(LOG_ARCHIVE_DIR, oldest.name)))
                 except OSError:
-                    pass
-        if archived:
-            _backup_data_file()
+                    continue
+                if log_date is not None:
+                    _archive_data_snapshot(log_date, handled_dates)
     except Exception:
         pass
 

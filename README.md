@@ -105,6 +105,7 @@ git pull origin main
 - **弹窗提示**：显示错误类型、描述及完整 Traceback，用户可复制反馈
 - **日志文件**：Traceback 自动写入 `config/logs/error_YYYYMMDD_HHMMSS.log`
 - **日志轮转**：超出上限的旧日志自动归档至 `config/logs/archive/`，不再删除
+- **数据备份**：归档旧日志时，将当天最后一份数据文件快照（数据保存时自动生成）一并移入 `archive/`
 - **测试入口**：菜单 **工具 → 测试错误捕获** 可手动触发异常，验证捕获机制是否正常
 
 ### 版本更新检测
@@ -157,6 +158,7 @@ config/
 ├── icon.ico                            # 程序图标
 ├── data/
      └── DefaultList.xlsx               # 默认数据文件
+├── data_snapshots/                     # 数据文件快照（保存时生成，归档时移入 logs/archive/）
 └── logs/
      ├── error_YYYYMMDD_HHMMSS.log      # 错误日志信息
      ├── app.log                        # 应用日志

@@ -30,6 +30,7 @@ CONFIG_DIR = BASE_DIR / "config"
 DATA_DIR = CONFIG_DIR / "data"
 LOG_DIR = CONFIG_DIR / "logs"
 LOG_ARCHIVE_DIR = LOG_DIR / "archive"
+DATA_SNAPSHOT_DIR = CONFIG_DIR / "data_snapshots"
 DEFAULT_EXCEL_FILE = DATA_DIR / "DefaultList.xlsx"
 SETTINGS_FILE = CONFIG_DIR / "settings.json"
 

@@ -57,7 +57,7 @@ main.py              → 入口：单实例互斥体（Windows Named Mutex）→
 **路径双轨制** (`config.py`)：
 - `BASE_DIR` — 可写数据目录。开发时 = 项目根目录，PyInstaller 打包后 = exe 所在目录
 - `RESOURCE_DIR` — 只读资源目录。开发时 = 项目根目录，打包后 = `sys._MEIPASS`（PyInstaller 临时解压目录）
-- `CONFIG_DIR = BASE_DIR / "config"`，另有 `DATA_DIR`、`LOG_DIR`、`LOG_ARCHIVE_DIR = LOG_DIR / "archive"`、`SETTINGS_FILE`
+- `CONFIG_DIR = BASE_DIR / "config"`，另有 `DATA_DIR`、`LOG_DIR`、`LOG_ARCHIVE_DIR = LOG_DIR / "archive"`、`DATA_SNAPSHOT_DIR = CONFIG_DIR / "data_snapshots"`、`SETTINGS_FILE`
 - `bootstrap()` 在首次运行时将 `docs/` 和默认 `DefaultList.xlsx` 从 RESOURCE_DIR 复制到 BASE_DIR
 - 新增只读资源需同时更新 `config.bootstrap()` 与 `build.py` 的 `DATAS`
 
@@ -98,6 +98,7 @@ Flet 将同步事件处理器（`on_click` 等）通过 `ThreadPoolExecutor` 执
 - **级别**：`DEBUG`（调试）、`INFO`（正常操作）、`WARN`（需注意）、`ERROR`（异常）
 - **模块标签**：APP / FILE / CONFIG / SELECT / BACKTRACK / CLEAR / ERROR
 - **超量归档**（`archive_old_logs()`）：按 `error_*.log`、`app*`、`debug*` 三组分别按 mtime 排序，超出 `MAX_LOG_FILES`（3）的最旧文件移入 `config/logs/archive/` 永久保留；跳过当前活动文件 `app.log` / `debug.log`；重名追加 `_1`、`_2` 后缀。启动时（`setup_logging()`）和写入异常日志时触发
+- **数据快照与配对备份**：`PersonnelManager.save_data()` 成功写入 Excel 后调用 `snapshot_data_file()`，将数据文件复制到 `config/data_snapshots/`（命名 `{stem}_{YYYYMMDD_HHMMSS}{suffix}`）；归档旧日志时按日志文件名中的日期（`*.log.YYYY-MM-DD` / `error_YYYYMMDD_HHMMSS.log`）取当天最后一份快照移入 `archive/`，找不到对应日期的快照则跳过数据备份（不再复制归档时刻的当前数据）
 - 异常同时写入主日志和独立的 `error_YYYYMMDD_HHMMSS.log`（用于弹窗展示路径）
 - 已取消原有的手动导出功能（`工具 → 导出结果...`），所有操作由日志自动记录
 

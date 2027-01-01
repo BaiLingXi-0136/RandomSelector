@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import cast
 from config import get_data_file_path, save_settings
-from logger import get_logger
+from logger import get_logger, snapshot_data_file
 
 _log = get_logger(__name__)
 
@@ -73,9 +73,10 @@ class PersonnelManager:
                 self.df.at[idx, '选择时间'] = now if selected else ''
 
     def save_data(self):
-        """保存数据到文件"""
+        """保存数据到文件（成功后生成数据快照，供日志归档时配对备份）"""
         if self.df is not None:
             self.df.to_excel(self.file_path, index=False)
+            snapshot_data_file(self.file_path)
 
     def clear_selection_records(self):
         """清空选择记录"""

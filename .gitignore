@@ -7,3 +7,4 @@ dist/
 docs/superpowers/
 config/version_info.txt
 config/logs/
+config/data_snapshots/
