@@ -1,11 +1,15 @@
 # 版本更新记录
 
+## v4.6.1（2027-01-01）
+
+- 数据保存时自动生成快照（`config/data_snapshots/`），归档旧日志时按日期配对将当天最后一份快照移入 `config/logs/archive/`，找不到对应日期快照则跳过
+- 轮转日志命名改为 `app_YYYY-MM-DD.log` / `debug_YYYY-MM-DD.log`（保留 `.log` 后缀），兼容旧格式 `*.log.YYYY-MM-DD` 的归档识别
+
 ## v4.6.0（2026-12-31）
 
 - 打包时集成 flet 桌面运行时（`_internal/flet_desktop/app`），避免受限网络下启动阶段尝试下载运行时失败
 - 支持生成绿色便携版 `RandomSelector_v{版本号}_Portable.zip`，可用 `--no-zip` 跳过
-- 日志超量改为归档至 `config/logs/archive/` 永久保留（不再删除），归档时按日志日期配对备份当时的数据快照（数据保存时自动生成快照，找不到对应日期快照则跳过）
-- 轮转日志命名改为 `app_YYYY-MM-DD.log` / `debug_YYYY-MM-DD.log`（保留 `.log` 后缀），兼容旧格式 `*.log.YYYY-MM-DD` 的归档识别
+- 日志超量改为归档至 `config/logs/archive/` 永久保留（不再删除）
 - 日志最大保留数量 `MAX_LOG_FILES` 由 30 调整为 3
 - 控制台日志仅在启用调试日志时输出，正常启动保持静默
 - 过滤关闭窗口时 asyncio 套接字清理产生的 `ConnectionResetError`

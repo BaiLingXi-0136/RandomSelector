@@ -23,7 +23,7 @@
 | 属性     | 说明                                                |
 |--------|-----------------------------------------------------|
 | 项目名称   | 随机点名系统 (RandomSelector)                       |
-| 当前版本   | `4.6.0`（定义于 `constants.py:5`）                  |
+| 当前版本   | `4.6.1`（定义于 `constants.py:5`）                  |
 | 技术栈    | Python 3.12+ / Flet 0.28.3 (Flutter) / pandas / PyInstaller |
 | 目标平台   | Windows 桌面                                        |
 | GUI 框架 | Flet == 0.28.3（固定版本，基于 Flutter 的 Python 绑定） |
@@ -35,15 +35,15 @@
 ```
 version4.0/
 ├── main.py                    # 入口：单实例互斥体 → Flet app 启动（~161 行）
-├── config.py                  # 路径抽象层：BASE_DIR / RESOURCE_DIR 双轨制（~95 行）
+├── config.py                  # 路径抽象层：BASE_DIR / RESOURCE_DIR 双轨制（~96 行）
 ├── constants.py               # 所有常量：颜色、字体、尺寸、标签、限制值（~137 行）
 ├── random_selector_ui.py      # 主界面 RandomSelectorUI（~1778 行），UI + 全部业务逻辑
 ├── error_handler.py           # 全局异常捕获：monkey-patch + excepthook 兜底（~249 行）
-├── logger.py                  # 统一日志模块：按天滚动、固定宽度格式、DEBUG/INFO 双通道（~276 行）
+├── logger.py                  # 统一日志模块：按天滚动、固定宽度格式、DEBUG/INFO 双通道（~373 行）
 ├── dialogs.py                 # AlertDialog 工厂函数（关于、帮助、选项、确认）（~311 行）
 ├── ui_helpers.py              # DataTable / 菜单项 / 分栏表格构建器（~150 行）
 ├── file_monitor.py            # FileLockMonitor：后台线程轮询文件可写性（~107 行）
-├── personnel_manager.py       # PersonnelManager：pandas Excel 读写 + 选中状态 CRUD（~84 行）
+├── personnel_manager.py       # PersonnelManager：pandas Excel 读写 + 选中状态 CRUD（~85 行）
 ├── update_check.py            # GitHub 版本检测：纯标准库 + DNS 劫持回退（~367 行）
 ├── download_manager.py        # 后台下载管理器：暂停/续传/断点恢复/文件验证（~654 行）
 ├── build.py                   # PyInstaller 打包脚本（版本号自动从 constants 读取）（~339 行）
@@ -774,4 +774,4 @@ git branch -d feature/xxx
 
 ---
 
-> **最后更新**：2026-12-31
+> **最后更新**：2027-01-01
